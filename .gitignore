@@ -1,0 +1,58 @@
+# MicroPython
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Temporary files
+*.tmp
+*.temp
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Documentation builds
+docs/_build/
+
+# Test files
+test_*.py
+*_test.py
+
+# Local configuration
+config.local.py
+secrets.py
+
+# Circuit simulation files
+*.circ
+*.sim
+
+# PDF/DOCX temporary files
+~$*.docx
+~$*.doc
+*.~vsd*
+
+# Logs
+*.log
+
+# Relatório rascunho (não commitar até versão final)
+relatorio_rascunho.*

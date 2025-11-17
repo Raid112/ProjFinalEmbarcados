@@ -1,0 +1,189 @@
+================================================================================
+    DIAGRAMA DE CIRCUITO - Medidor Analógico de Luz
+    Projeto: LDR + Servo SG90 | BitDogLab (RP2040/RP2350)
+================================================================================
+
+CONEXÕES DO SENSOR LDR (Divisor de Tensão):
+============================================
+
+    BitDogLab                     Protoboard
+
+    3.3V ──────────────────┬───── Terminal 1 do LDR
+                           │
+                           │      ┌─────────┐
+                           └──────┤   LDR   │
+                                  └────┬────┘
+                                       │
+                                       ├───── GPIO26 (ADC0)
+                                       │
+                                  ┌────┴────┐
+                                  │ 10kΩ    │
+                                  │ Resistor│
+                                  └────┬────┘
+                                       │
+    GND ────────────────────────────────┘
+
+
+VALORES DE TENSÃO ESPERADOS:
+- Luz ALTA:  ~2.5V - 3.0V em GPIO26
+- Luz MÉDIA: ~1.5V - 2.0V em GPIO26
+- Luz BAIXA: ~0.5V - 1.0V em GPIO26
+
+
+CONEXÕES DO SERVO SG90:
+=======================
+
+    BitDogLab                     Servo SG90
+
+    5V (VBUS) ─────────────────── Fio VERMELHO (Power)
+
+    GND ───────────────────────── Fio MARROM/PRETO (Ground)
+
+    GPIO15 ────────────────────── Fio LARANJA/AMARELO (Signal/PWM)
+
+
+ESPECIFICAÇÕES DO SERVO:
+- Tensão de operação: 4.8V - 6.0V (use 5V)
+- Corrente: ~100mA (idle) / ~200mA (movimento)
+- Frequência PWM: 50Hz (período de 20ms)
+- Pulsos de controle:
+  * 0.5ms (500µs)  → 0° (mínimo)
+  * 1.5ms (1500µs) → 90° (centro)
+  * 2.5ms (2500µs) → 180° (máximo)
+
+
+LISTA DE PINOS GPIO UTILIZADOS:
+================================
+
+| GPIO | Função    | Descrição                          |
+|------|-----------|------------------------------------|
+| 26   | ADC0      | Entrada analógica do LDR           |
+| 15   | PWM       | Controle do servo (sinal PWM 50Hz) |
+| 3.3V | Power     | Alimentação do divisor de tensão   |
+| 5V   | Power     | Alimentação do servo motor         |
+| GND  | Ground    | Terra comum                        |
+
+
+DIAGRAMA COMPLETO DO SISTEMA:
+==============================
+
+    ┌───────────────────────────────────────────────────────────────────┐
+    │                        BitDogLab (RP2040)                         │
+    │                                                                   │
+    │  3.3V ──────┬──────────────────────────────────┐                 │
+    │             │                                  │                 │
+    │             │  ┌──────────┐                    │                 │
+    │             └──│ LDR (5mm)├─────┬────────── GPIO26 (ADC0)        │
+    │                └──────────┘     │             │                 │
+    │                                 │             │                 │
+    │                             ┌───┴────┐        │                 │
+    │                             │ 10kΩ   │        │                 │
+    │                             │ 1/4W   │        │                 │
+    │                             └───┬────┘        │                 │
+    │                                 │             │                 │
+    │  GND ────────────────────────────┴─────────────┘                 │
+    │                                                                  │
+    │                                         ┌────────────────────┐  │
+    │  5V (VBUS) ──────────────────────────── │ ● Vermelho        │  │
+    │                                         │   (Alimentação)   │  │
+    │                                         │                   │  │
+    │  GND ────────────────────────────────── │ ● Marrom/Preto    │  │
+    │                                         │   (Terra)         │  │
+    │                                         │                   │  │
+    │  GPIO15 ─────────────────────────────── │ ● Laranja/Amarelo │  │
+    │             (PWM 50Hz)                  │   (Sinal PWM)     │  │
+    │                                         └────────────────────┘  │
+    │                                            Servo SG90            │
+    └───────────────────────────────────────────────────────────────────┘
+
+
+CORES DOS RESISTORES:
+=====================
+
+Resistor 10kΩ (10.000Ω):
+┌──────────┬──────────┬──────────┬──────────┐
+│ MARROM   │  PRETO   │ LARANJA  │ DOURADO  │
+│   (1)    │   (0)    │  (x1k)   │  (±5%)   │
+└──────────┴──────────┴──────────┴──────────┘
+    1          0       x 1000  =  10.000Ω
+
+
+VALORES ALTERNATIVOS:
+- 4.7kΩ: Amarelo-Violeta-Vermelho-Dourado (mais sensível)
+- 22kΩ:  Vermelho-Vermelho-Laranja-Dourado (menos sensível)
+
+
+ATENÇÃO - CUIDADOS IMPORTANTES:
+================================
+
+⚠️  SERVO PRECISA DE 5V:
+    - Use VBUS (5V) do BitDogLab
+    - NÃO use 3.3V (servo não funcionará corretamente)
+
+⚠️  LDR É 3.3V:
+    - Use 3.3V no divisor de tensão
+    - NÃO use 5V (pode danificar o ADC do RP2040)
+
+⚠️  CORRENTE DO SERVO:
+    - Servo consome ~200mA em movimento
+    - USB padrão fornece até 500mA (suficiente)
+    - Se resetar ou travar: use fonte externa 5V/1A
+
+⚠️  POLARIDADE DO SERVO:
+    - Vermelho = SEMPRE positivo (+5V)
+    - Marrom/Preto = SEMPRE negativo (GND)
+    - Laranja = Sinal (GPIO PWM)
+    - NÃO inverta ou pode danificar o servo!
+
+
+MONTAGEM SUGERIDA NA PROTOBOARD:
+=================================
+
+Linha 1:  [3.3V] ─── [Terminal LDR]
+Linha 2:  [Terminal LDR] ─── [GPIO26] ─── [Resistor 10kΩ]
+Linha 3:  [Resistor 10kΩ] ─── [GND]
+
+Servo conectado DIRETAMENTE no BitDogLab (não precisa protoboard)
+
+
+TESTES DE VALIDAÇÃO:
+=====================
+
+1. TESTE DO LDR (sem servo):
+   - Execute: ldr = ADC(Pin(26))
+   - Leia:    ldr.read_u16()
+   - Cubra o LDR: valor deve DIMINUIR
+   - Ilumine:     valor deve AUMENTAR
+
+2. TESTE DO SERVO (sem LDR):
+   - Execute: servo = PWM(Pin(15)); servo.freq(50)
+   - 0°:      servo.duty_u16(1638)
+   - 90°:     servo.duty_u16(4915)
+   - 180°:    servo.duty_u16(8192)
+
+3. TESTE INTEGRADO:
+   - Execute main.py
+   - Varie a luz no LDR
+   - Servo deve se mover suavemente
+
+
+MEDIÇÕES DE PERFORMANCE:
+=========================
+
+Tempo de resposta total: <20ms
+  - Leitura ADC:         ~10µs
+  - Processamento:       ~5µs
+  - Atualização PWM:     ~5µs
+  - Interpolação:        0µs (calculado por ciclo)
+
+Frequência de atualização: 50Hz (20ms por ciclo)
+
+Taxa de suavização: 10% por ciclo
+  - De 0° a 180°: ~46 ciclos = ~920ms (suave)
+  - Pode ajustar no código (linha 90)
+
+
+================================================================================
+    Referências: RP2040 Datasheet, Servo SG90 Specs, MicroPython Docs
+    Projeto EA701 - Sistemas Embarcados | UNICAMP - FEEC
+================================================================================
