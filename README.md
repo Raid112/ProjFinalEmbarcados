@@ -1,336 +1,354 @@
-# Medidor Analógico de Luz 💡
+# 🌻 Girassol Robótico - Projeto Final EA701
 
-**Projeto:** Mini-Projeto - Sensor + Atuador Externo com Resposta em Tempo Real
-**Curso:** EA701 - Sistemas Embarcados
-**Plataforma:** BitDogLab (RP2040/RP2350)
-**Linguagem:** MicroPython
+**Sistema de Rastreamento Inteligente de Luz com Busca Ativa**
 
 ---
 
-## 📋 Descrição do Projeto
+## 🎯 Sobre o Projeto
 
-Sistema embarcado que funciona como um **medidor analógico de intensidade luminosa**, similar a um velocímetro ou voltímetro analógico. O servo motor SG90 atua como um ponteiro que indica visualmente o nível de luz detectado pelo sensor LDR.
+Sistema embarcado que simula o comportamento de um girassol real, buscando ativamente a fonte de luz mais intensa no ambiente. Utiliza algoritmo de varredura e otimização para encontrar e rastrear a posição de máxima luminosidade.
 
-### Características:
-- ✅ Resposta em tempo real (<20ms de latência)
-- ✅ Movimento suave do ponteiro (interpolação linear)
-- ✅ Interface visual analógica (retrô mas efetivo)
-- ✅ Código limpo e bem documentado em MicroPython
-- ✅ Sem bibliotecas externas (apenas `machine` nativa)
-
----
-
-## 🛠️ Lista de Materiais (BOM)
-
-| Item | Quantidade | Especificação | Onde Obter |
-|------|------------|---------------|------------|
-| BitDogLab | 1 | RP2040 ou RP2350 | Laboratório |
-| LDR | 1 | Fotoresistor 5mm (GL5528 ou similar) | Almoxarifado FEEC |
-| Servo SG90 | 1 | 5V, 180°, torque ~1.8kg·cm | Professor ou comprar |
-| Resistor | 1 | 10kΩ (Marrom-Preto-Laranja) | Almoxarifado FEEC |
-| Protoboard | 1 | Mini 400 furos | Almoxarifado FEEC |
-| Jumpers M-F | 3 | Conexão servo → BitDogLab | Almoxarifado FEEC |
-| Jumpers M-M | 2-3 | Conexões na protoboard | Almoxarifado FEEC |
-
-**Custo estimado:** R$15-20 (apenas servo, se precisar comprar)
+### Características Principais:
+- ✅ Algoritmo de busca ativa (varredura 0° → 180°)
+- ✅ Análise estatística de dados (min/max/média/contraste)
+- ✅ Rastreamento e posicionamento automático
+- ✅ Interface visual rica com barras e gráficos
+- ✅ Resposta em tempo real (<100ms)
+- ✅ Código MicroPython bem documentado
 
 ---
 
-## 🔌 Diagrama de Circuito
+## 🚀 Quick Start
 
-### Conexões Elétricas:
+### 1. Hardware necessário:
+- BitDogLab (RP2040/RP2350)
+- LDR (sensor de luz)
+- Servo SG90
+- Resistor 10kΩ
+- Jumpers e protoboard
 
+### 2. Conexões:
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                          BitDogLab                                  │
-│                                                                     │
-│  [Terminais Jacaré - Lado Direito]                                 │
-│                                                                     │
-│  3.3V ────┬───────────────────────────────┐                        │
-│           │                               │                        │
-│           │  ┌─────┐                      │                        │
-│           └──┤ LDR ├──┬────────────── GPIO28 (ADC2) "ADC"         │
-│              └─────┘  │                   │                        │
-│                       │                   │                        │
-│                   ┌───┴───┐               │                        │
-│                   │ 10kΩ  │               │                        │
-│                   │ Res   │               │                        │
-│                   └───┬───┘               │                        │
-│                       │                   │                        │
-│  GND ─────────────────┴───────────────────┘                        │
-│                                                                     │
-│  [Conector J5 - 4 pinos]                  ┌──────────────────┐    │
-│                                            │                  │    │
-│  VSYS (5V) ───────────────────────────────│ Fio Vermelho     │    │
-│  (terminal jacaré)                         │   (Power)        │    │
-│                                            │                  │    │
-│  GND ──────────────────────────────────────│ Fio Marrom       │    │
-│  (terminal jacaré)                         │   (Ground)       │    │
-│                                            │                  │    │
-│  GPIO2 (SDA) ──────────────────────────────│ Fio Laranja      │    │
-│  (conector J5)                             │   (Signal/PWM)   │    │
-│                                            └──────────────────┘    │
-│                                               Servo SG90           │
-└─────────────────────────────────────────────────────────────────────┘
+LDR:   3.3V → LDR → GPIO28 (terminal "ADC") → 10kΩ → GND
+Servo: VSYS(5V) → Vermelho | GND → Marrom | GPIO2(J5) → Laranja
 ```
 
-### Detalhes das Conexões:
-
-#### Circuito do LDR (Divisor de Tensão):
+### 3. Executar:
+```bash
+1. Abra girassol.py no Thonny
+2. Pressione F5
+3. Pressione ENTER
+4. Aponte uma lanterna e veja a mágica! ✨
 ```
-3.3V ───┬─── LDR ───┬─── GPIO28 (ADC2) - Terminal jacaré "ADC"
-        │           │
-        │       Resistor 10kΩ
-        │           │
-    GND ┴───────────┴─── GND
-
-Funcionamento:
-- Luz alta → LDR baixa resistência → Tensão alta em GPIO28
-- Luz baixa → LDR alta resistência → Tensão baixa em GPIO28
-```
-
-#### Servo SG90:
-| Fio do Servo | Cor | Conectar em |
-|--------------|-----|-------------|
-| Alimentação | Vermelho | VSYS (5V) do terminal jacaré |
-| Terra | Marrom/Preto | GND do terminal jacaré |
-| Sinal PWM | Laranja/Amarelo | GPIO2 do conector J5 (pino SDA) |
 
 ---
 
-## 📐 Montagem Física (Passo a Passo)
+## 📁 Estrutura do Projeto
 
-### 1. Preparação:
-- [ ] Desconecte o BitDogLab do USB
-- [ ] Tenha todos os materiais à mão
-
-### 2. Montagem do Circuito LDR na Protoboard:
-1. Insira o LDR na protoboard
-2. Conecte um terminal do LDR ao **3.3V** do terminal jacaré (jumper vermelho)
-3. No outro terminal do LDR:
-   - Conecte um jumper para **GPIO28** (terminal jacaré marcado "ADC")
-   - Conecte o resistor de 10kΩ
-4. Conecte a outra ponta do resistor ao **GND** do terminal jacaré (jumper preto)
-
-### 3. Conexão do Servo:
-1. Conecte os 3 fios do servo:
-   - **Fio Vermelho** → terminal jacaré **VSYS (5V)**
-   - **Fio Marrom** → terminal jacaré **GND**
-   - **Fio Laranja** → conector **J5, pino SDA** (GPIO2)
-
-### 4. Verificação:
-- [ ] Todos os fios estão firmes?
-- [ ] Polaridade do servo correta?
-- [ ] LDR e resistor formando divisor de tensão?
-- [ ] Nenhum curto-circuito visível?
-
-### 5. Preparação do Ponteiro (Opcional):
-- Cole uma seta de papel no eixo do servo
-- Desenhe uma escala (0-100%) em um papel
-- Posicione o servo de forma que a seta indique na escala
+```
+ProjFinalEmbarcados/
+│
+├── 🌻 girassol.py                    ← PROGRAMA PRINCIPAL (execute este!)
+│
+├── 📂 testes/                         ← Códigos auxiliares e testes
+│   ├── medidor_analogico.py           (Projeto alternativo mais simples)
+│   ├── girassol_simples.py            (Versão simplificada do girassol)
+│   ├── teste_servo.py                 (Testa servo 0°/90°/180°)
+│   ├── teste_servo_varredura.py       (Testa varredura suave)
+│   └── teste_ldr.py                   (Testa LDR + calibração)
+│
+└── 📂 docs/                           ← Documentação completa
+    ├── README_GIRASSOL.md             (Guia completo do projeto)
+    ├── CONEXOES_CORRETAS.md           (Pinout detalhado do BitDogLab)
+    ├── README.md                      (Doc do medidor analógico)
+    └── circuito.txt                   (Diagramas ASCII dos circuitos)
+```
 
 ---
 
-## 💻 Como Usar
+## 🎮 Como Funciona
 
-### 1. Carregar o Código:
-1. Conecte o BitDogLab ao computador via USB
-2. Abra o **Thonny IDE**
-3. Selecione o interpretador **MicroPython (Raspberry Pi Pico)**
-4. Abra o arquivo `main.py`
-5. Clique em **Run** (F5) ou **Upload** para a placa
+### Algoritmo em 3 Fases:
 
-### 2. Execução:
-- O servo se posicionará no centro (90°) ao iniciar
-- O terminal mostrará:
-  ```
-  ==================================================
-  Medidor Analógico de Luz - INICIADO
-  ==================================================
-  LDR: GPIO26 (ADC0)
-  Servo: GPIO15 (PWM 50Hz)
-  Pressione Ctrl+C para parar
-  --------------------------------------------------
-  Luz:  45.2%  |  Ângulo:  81°  |  Raw: 29632
-  Luz:  78.9%  |  Ângulo: 142°  |  Raw: 51724
+```
+┌────────────────────────────────────────────────────────┐
+│ FASE 1: 🔍 VARREDURA                                  │
+├────────────────────────────────────────────────────────┤
+│ - Servo varre de 0° a 180° (passo de 5°)             │
+│ - Em cada ângulo: lê LDR (média de 3 amostras)       │
+│ - Armazena todos os dados (ângulo, intensidade)      │
+│ - Identifica ângulo de MÁXIMA luz                    │
+└────────────────────────────────────────────────────────┘
+                         ↓
+┌────────────────────────────────────────────────────────┐
+│ FASE 2: 📊 ANÁLISE                                    │
+├────────────────────────────────────────────────────────┤
+│ - Calcula: luz min/max, média, contraste             │
+│ - Detecta regiões de alta intensidade (>80% max)     │
+│ - Exibe estatísticas e barras visuais                │
+└────────────────────────────────────────────────────────┘
+                         ↓
+┌────────────────────────────────────────────────────────┐
+│ FASE 3: 🎯 RASTREAMENTO                               │
+├────────────────────────────────────────────────────────┤
+│ - Move SUAVEMENTE para ângulo de máxima luz          │
+│ - Mantém posição por 5 segundos                      │
+│ - Monitora luz continuamente (com countdown)         │
+│ - Repete o ciclo                                      │
+└────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 📊 Output Exemplo
+
+```
+╔════════════════════════════════════════════════════════════════╗
+║  🌻 GIRASSOL ROBÓTICO - Sistema de Rastreamento de Luz        ║
+╚════════════════════════════════════════════════════════════════╝
+
+================================================================
+🔍 FASE DE VARREDURA - Procurando fonte de luz...
+================================================================
+    0° │ 12456 ( 19.0%) │ █████░░░░░░░░░░░░░░░░░░░░░░░░░
+    5° │ 15234 ( 23.2%) │ ██████░░░░░░░░░░░░░░░░░░░░░░░░
+   ...
+   85° │ 52341 ( 79.9%) │ ███████████████████████░░░░░░░ ◄── MÁXIMO!
+   ...
+----------------------------------------------------------------
+✓ Varredura completa! Maior luz: 52341 (79.9%) no ângulo 85°
+================================================================
+
+================================================================
+📊 ANÁLISE DOS DADOS
+================================================================
+  Luz MÍNIMA: 10234 (15.6%) no ângulo 180°
+  Luz MÁXIMA: 52341 (79.9%) no ângulo 85°
+  Contraste:  42107 (64.3%)
+================================================================
+
+================================================================
+🌻 FASE DE RASTREAMENTO - Apontando para 85°
+================================================================
+  [ 5s] Ângulo: 85° │ Luz: 52456 (80.1%) │ ████████████████████████░░░
+  [ 4s] Ângulo: 85° │ Luz: 52301 (79.8%) │ ███████████████████████░░░░
   ...
-  ```
-
-### 3. Teste:
-- Cubra o LDR com a mão → Servo move para 0° (escuro)
-- Ilumine o LDR com lanterna → Servo move para 180° (claro)
-- Observe o movimento suave do ponteiro
-
-### 4. Parar:
-- Pressione **Ctrl+C** no Thonny
-- O servo retornará ao centro (90°) e desligará
+```
 
 ---
 
-## ⚙️ Calibração (Opcional)
+## 🧪 Testes Disponíveis
 
-Se o servo não usar toda a faixa 0-180°, você pode ajustar:
+Antes de rodar o projeto principal, teste o hardware:
 
-### Opção 1: Alterar Valor do Resistor
+### 1. **Teste do Servo** (`testes/teste_servo.py`)
+```bash
+# Testa movimento básico: 0° → 90° → 180°
+# Valida conexões e alimentação
 ```
-Resistor menor (4.7kΩ) → Mais sensível à luz
-Resistor maior (22kΩ)  → Menos sensível
+
+### 2. **Teste do LDR** (`testes/teste_ldr.py`)
+```bash
+# Testa leitura do sensor de luz
+# Fornece valores min/max para calibração
+# Exibe barras visuais em tempo real
 ```
 
-### Opção 2: Ajustar Limites no Código
-No arquivo `main.py`, linha 87, altere:
+### 3. **Teste de Varredura** (`testes/teste_servo_varredura.py`)
+```bash
+# Varredura suave 0° → 180° → 0°
+# Valida movimento contínuo
+```
+
+---
+
+## 🎓 Aplicações Práticas
+
+### 1. Rastreador Solar para Painéis Fotovoltaicos
+- Aumenta eficiência em 30-40%
+- Acompanha movimento do sol
+- ROI em 2-3 anos
+
+### 2. Sistema de Iluminação Natural
+- Persianas inteligentes
+- Redirecionadores de luz
+- Economia de energia
+
+### 3. Robótica Educacional
+- Demonstração de algoritmos de busca
+- Otimização e controle
+- Sensores e atuadores
+
+---
+
+## 📚 Documentação Completa
+
+### Para Detalhes Técnicos:
+- **`docs/README_GIRASSOL.md`** - Guia completo do projeto
+  - Algoritmo detalhado
+  - Parâmetros configuráveis
+  - Troubleshooting
+  - Ideias de melhorias
+
+### Para Conexões do Hardware:
+- **`docs/CONEXOES_CORRETAS.md`** - Pinout do BitDogLab
+  - Localização física dos GPIOs
+  - Diagramas visuais
+  - Testes de validação
+
+### Para Circuitos:
+- **`docs/circuito.txt`** - Diagramas ASCII
+  - Divisor de tensão do LDR
+  - Conexões do servo
+  - Especificações técnicas
+
+---
+
+## 🛠️ Projeto Alternativo
+
+Se preferir algo mais simples, temos o **Medidor Analógico de Luz**:
+
+```bash
+# Localização: testes/medidor_analogico.py
+#
+# Diferença: Servo segue luz CONTINUAMENTE (sem varredura)
+# Mais simples: ~50 linhas vs ~250 linhas do girassol
+# Ideal para: Primeira demonstração ou tempo limitado
+```
+
+---
+
+## ⚙️ Configurações Ajustáveis
+
+No arquivo `girassol.py` (linhas 39-50):
+
 ```python
-# Original (usa faixa completa do ADC)
-target_angle = map_range(light_value, 0, 65535, 0, 180)
+# Varredura RÁPIDA (5 segundos):
+SCAN_STEP = 10          # Passo maior
+SCAN_DELAY_MS = 50      # Delay menor
 
-# Calibrado (ajuste min_light e max_light conforme seu LDR)
-min_light = 5000   # Valor ADC no escuro
-max_light = 55000  # Valor ADC na luz
-target_angle = map_range(light_value, min_light, max_light, 0, 180)
+# Varredura PRECISA (20 segundos):
+SCAN_STEP = 2           # Passo menor
+SCAN_DELAY_MS = 150     # Delay maior
+SAMPLES_PER_ANGLE = 5   # Mais amostras
+
+# Tempo de rastreamento:
+TRACK_TIME_SEC = 5      # Segundos parado na posição
 ```
 
-Para descobrir os valores do seu LDR:
-1. Execute o código
-2. Veja os valores "Raw" no terminal
-3. Anote o valor mínimo (totalmente escuro) e máximo (lanterna direta)
-4. Use esses valores no código
+---
+
+## 🎬 Dica para Demonstração
+
+1. **Fixe uma lanterna** (celular) em suporte
+2. **Posicione a ~30-50cm** do LDR
+3. **Execute o programa**
+4. **Mova a lanterna** para diferentes ângulos
+5. **Observe** o servo "procurar" e "apontar" para a luz!
+
+**Efeito visual:** Cole uma seta no eixo do servo e desenhe uma escala de 0-180° no fundo.
 
 ---
 
-## 🔧 Troubleshooting
+## 📝 Para o Relatório Técnico
 
-### Problema 1: Servo não se move
-**Possíveis causas:**
-- ❌ Fio laranja (sinal) não conectado em GPIO15
-- ❌ Servo sem alimentação (fio vermelho em 5V?)
-- ❌ Código não está rodando
+### Destaques para Incluir:
 
-**Soluções:**
-- ✅ Verifique todas as conexões
-- ✅ Teste o servo isoladamente:
-  ```python
-  from machine import Pin, PWM
-  servo = PWM(Pin(15))
-  servo.freq(50)
-  servo.duty_u16(4915)  # Deve ir para 90°
-  ```
+1. **Algoritmo de Busca**
+   - Pseudocódigo
+   - Comparação com sistema reativo (medidor analógico)
+   - Complexidade computacional
 
-### Problema 2: Servo se move de forma errática
-**Possíveis causas:**
-- ❌ Fonte USB insuficiente (servo consome ~200mA)
-- ❌ Cabo USB ruim
-- ❌ Interferência elétrica
+2. **Análise de Dados**
+   - Gráficos de luz vs ângulo
+   - Estatísticas (contraste, regiões de alta luz)
+   - Screenshots do output
 
-**Soluções:**
-- ✅ Use cabo USB de qualidade
-- ✅ Conecte em porta USB do computador (não hub)
-- ✅ Se persistir, use fonte externa 5V/1A para o servo
+3. **Aplicação Prática**
+   - Rastreadores solares comerciais
+   - Eficiência energética
+   - Impacto econômico e ambiental
 
-### Problema 3: LDR não responde
-**Possíveis causas:**
-- ❌ Resistor errado (curto ou aberto)
-- ❌ LDR conectado invertido (não importa polaridade, mas verifique divisor)
-- ❌ GPIO26 não está lendo corretamente
-
-**Soluções:**
-- ✅ Teste o LDR isoladamente:
-  ```python
-  from machine import Pin, ADC
-  ldr = ADC(Pin(26))
-  while True:
-      print(ldr.read_u16())
-      time.sleep_ms(200)
-  # Deve mostrar valores variando com luz
-  ```
-- ✅ Verifique o resistor com multímetro (deve ser ~10kΩ)
-
-### Problema 4: Movimento do servo muito lento
-**Causa:**
-- Interpolação muito suave (apenas 10% por ciclo)
-
-**Solução:**
-- Aumente o fator de interpolação na linha 90:
-  ```python
-  # Original (10% = muito suave)
-  current_angle += (target_angle - current_angle) * 0.1
-
-  # Mais rápido (30% = resposta rápida)
-  current_angle += (target_angle - current_angle) * 0.3
-
-  # Sem suavização (100% = instantâneo)
-  current_angle = target_angle
-  ```
-
-### Problema 5: "Error: ADC in use"
-**Causa:**
-- ADC já está sendo usado por outro programa
-
-**Solução:**
-- Reinicie o BitDogLab (botão RESET ou desconecte USB)
+4. **Performance**
+   - Tempo de varredura
+   - Precisão de rastreamento
+   - Latência de resposta
 
 ---
 
-## 📊 Performance Esperada
+## 📊 Métricas de Performance
 
-| Métrica | Valor Medido |
-|---------|--------------|
-| **Tempo de resposta** | <20ms (sensor → atuador) |
-| **Frequência de atualização** | 50Hz (20ms por ciclo) |
-| **Latência ADC** | ~10µs (leitura do LDR) |
-| **Latência PWM** | ~5µs (atualização do servo) |
-| **Suavização** | 10% de interpolação por ciclo |
-| **Resolução do ADC** | 16 bits (0-65535) |
-| **Resolução do Servo** | ~1° (limitado mecanicamente) |
-
-**Conclusão:** O sistema atende aos requisitos de <100ms com folga (50x mais rápido).
+| Métrica | Valor |
+|---------|-------|
+| Tempo de varredura | ~9 segundos (0-180° em passos de 5°) |
+| Precisão de rastreamento | ±5° (limitado por SCAN_STEP) |
+| Latência de leitura LDR | ~10µs por amostra |
+| Amostras por ângulo | 3 (configurável) |
+| Tempo total por ciclo | ~15 segundos |
+| Resolução angular | 5° (configurável) |
 
 ---
 
-## 🚀 Melhorias Futuras (v2/v3)
+## 🏆 Conceitos Demonstrados
 
-Depois de validar a versão básica, considere:
-
-### v2 - Com Filtro de Média Móvel:
-- Adicionar buffer circular para estabilizar leitura do LDR
-- Reduz ruído e oscilações indesejadas
-
-### v3 - Com Display OLED:
-- Mostrar valor numérico da luz no display interno do BitDogLab
-- Gráfico de barras visual
-
-### v4 - Com Calibração Automática:
-- Botão para iniciar calibração (detecta min/max luz automaticamente)
-- Salva calibração na memória flash
-
-### v5 - Sistema Completo:
-- Múltiplos modos (Auto, Manual, Demo)
-- Logging de dados via UART
-- Interface web via WiFi (se usar Pico W)
-
----
-
-## 📚 Referências
-
-- **RP2040 Datasheet:** [Raspberry Pi Pico Datasheet](https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf)
-- **MicroPython Docs:** [machine.PWM](https://docs.micropython.org/en/latest/library/machine.PWM.html)
-- **Servo SG90 Specs:** Pulsos de 0.5-2.5ms @ 50Hz
-- **Material do Curso:** EA701 - Experimento 4 (GPIOs e PWM)
-
----
-
-## 📝 Licença
-
-Este projeto é desenvolvido para fins educacionais no contexto da disciplina EA701 - Sistemas Embarcados.
+- ✅ Algoritmos de busca e otimização
+- ✅ Processamento de sinais (média, filtros)
+- ✅ Máquinas de estado (3 fases)
+- ✅ Controle PWM de atuadores
+- ✅ Aquisição ADC de sensores
+- ✅ Estruturação de código (funções modulares)
+- ✅ Interface visual (barras, formatação)
+- ✅ Análise estatística de dados
 
 ---
 
 ## 👥 Autores
 
-**Grupo:** [Seu Nome Aqui]
 **Disciplina:** EA701 - Sistemas Embarcados
-**Universidade:** UNICAMP - FEEC
+**Instituição:** UNICAMP - FEEC
 **Data:** Novembro 2024
+**Linguagem:** MicroPython
+**Hardware:** BitDogLab (RP2040/RP2350)
 
 ---
 
-**Bom projeto! 🚀**
+## 📞 Suporte
+
+**Dúvidas sobre o código?**
+- Leia os comentários no `girassol.py` (bem detalhados)
+- Consulte `docs/README_GIRASSOL.md` (guia completo)
+
+**Problemas com hardware?**
+- Execute os testes em `testes/`
+- Consulte `docs/CONEXOES_CORRETAS.md`
+
+**Quer contribuir?**
+- Este é um projeto educacional aberto
+- Sugestões de melhorias são bem-vindas!
+
+---
+
+## 🚀 Melhorias Futuras
+
+### v2 - Rastreamento Contínuo
+- Monitora luz durante fase de rastreamento
+- Re-varre se detectar mudança >X%
+
+### v3 - Display OLED
+- Gráfico da varredura no display interno
+- Mostra ângulo e intensidade em tempo real
+
+### v4 - Histórico e Predição
+- Armazena posições anteriores
+- Prediz próxima posição da luz
+- Machine learning básico
+
+### v5 - Duplo Eixo (Pan-Tilt)
+- Adiciona segundo servo (vertical)
+- Rastreamento 3D completo
+
+---
+
+**Bom projeto! 🌻🚀**
+
+Para começar, execute `girassol.py` e veja a mágica acontecer!
