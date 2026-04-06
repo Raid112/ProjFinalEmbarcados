@@ -438,6 +438,167 @@ TRACK_TIME_SEC = 10
 # Tempo de ciclo: ~30 segundos
 ```
 
+## 2.5 Arquitetura de Software e RTOS
+
+### 2.5.1 Utilização de RTOS
+
+**O projeto NÃO utiliza RTOS** (Real-Time Operating System).
+
+O sistema foi implementado utilizando uma arquitetura **bare-metal** (metal puro), com um loop principal sequencial que executa as três fases do algoritmo em ordem determinística.
+
+### 2.5.2 Arquitetura Implementada
+
+**Estrutura do programa principal:**
+
+```python
+def main():
+    # Inicialização
+    set_servo_angle(90)  # Centraliza servo
+    time.sleep(1)
+
+    cycle_count = 1
+
+    try:
+        while True:  # Loop infinito
+            # FASE 1: VARREDURA
+            best_angle, max_light, scan_data = scan_for_light()
+
+            # FASE 2: ANÁLISE
+            analyze_scan_data(scan_data)
+
+            # FASE 3: RASTREAMENTO
+            track_light(best_angle, TRACK_TIME_SEC)
+
+            # Aguarda antes do próximo ciclo
+            time.sleep(2)
+            cycle_count += 1
+
+    except KeyboardInterrupt:
+        # Finalização limpa
+        cleanup()
+```
+
+**Características da arquitetura:**
+- Execução **sequencial** das três fases
+- Sem preempção ou troca de contexto
+- Controle temporal via `time.sleep()` e `time.sleep_ms()`
+- Ciclo se repete infinitamente até interrupção manual (Ctrl+C)
+
+### 2.5.3 Por Que Não Foi Necessário RTOS?
+
+A decisão de não utilizar um RTOS foi baseada nos seguintes fatores:
+
+**1. Sistema de Tarefa Única**
+- O projeto executa apenas **uma tarefa por vez** de forma sequencial
+- Não há necessidade de múltiplas tarefas concorrentes
+- Não há competição por recursos compartilhados
+
+**2. Requisitos de Tempo Real Simples**
+- Latência requerida: < 100 ms
+- Latência alcançada: < 20 ms (5× melhor)
+- MicroPython + hardware PWM/ADC são suficientes para atender
+
+**3. Baixa Complexidade**
+- Não há comunicação entre tarefas (IPC - Inter-Process Communication)
+- Não há necessidade de escalonamento (scheduling)
+- Não há sincronização complexa (semáforos, mutexes, filas)
+
+**4. Previsibilidade Garantida**
+- Algoritmo de 3 fases é **determinístico**
+- Ordem de execução sempre a mesma: SCAN → ANALYZE → TRACK
+- Tempo de ciclo previsível (~15 segundos no perfil padrão)
+
+**5. Overhead Desnecessário**
+- RTOS adiciona complexidade de código
+- Consome RAM (kernel, pilhas de tarefas, estruturas de controle)
+- Overhead de troca de contexto (context switching)
+- Para este projeto simples, o overhead não se justifica
+
+### 2.5.4 Comparação: Bare-Metal vs RTOS
+
+| Aspecto | Bare-Metal (Implementado) | RTOS (Alternativa) |
+|---------|---------------------------|---------------------|
+| **Complexidade** | Baixa (loop simples) | Alta (kernel + APIs) |
+| **RAM** | ~10 KB | ~30-50 KB |
+| **Latência** | <20 ms | <10 ms (possível) |
+| **Previsibilidade** | Alta (sequencial) | Alta (escalonamento) |
+| **Múltiplas tarefas** | Não suportado | Suportado |
+| **Curva aprendizado** | Baixa | Média/Alta |
+| **Adequado para projeto?** | ✅ Sim | ❌ Desnecessário |
+
+### 2.5.5 Quando um RTOS Seria Recomendado?
+
+Se o projeto evoluísse para incluir funcionalidades adicionais, um RTOS poderia se tornar necessário:
+
+**Cenários que justificariam RTOS:**
+
+1. **Múltiplas tarefas concorrentes:**
+   - Varredura contínua EM PARALELO com display OLED
+   - Comunicação WiFi/Bluetooth simultânea ao rastreamento
+   - Logging de dados enquanto servo se move
+
+2. **Requisitos de tempo crítico:**
+   - Controle PID em malha fechada (loop rápido <10ms)
+   - Resposta a interrupções com deadline rígido
+   - Sincronização precisa entre múltiplos sensores
+
+3. **Sistema reativo complexo:**
+   - Detecção de múltiplas fontes de luz simultaneamente
+   - Rastreamento bi-axial (pan-tilt) com 2 servos independentes
+   - Interface de usuário interativa (botões + display)
+
+4. **Escalabilidade futura:**
+   - Sistema modular com plugins/extensões
+   - Integração com outros sistemas embarcados
+   - Rede de sensores distribuídos
+
+**Exemplo de arquitetura com RTOS (hipotética):**
+
+```python
+# Se usássemos FreeRTOS em MicroPython
+
+import _thread
+
+def task_scan():
+    """Tarefa de varredura (prioridade média)"""
+    while True:
+        scan_data = scan_for_light()
+        queue_data.put(scan_data)
+        time.sleep(10)
+
+def task_display():
+    """Tarefa de exibição OLED (prioridade baixa)"""
+    while True:
+        if queue_data.available():
+            data = queue_data.get()
+            update_oled(data)
+        time.sleep(0.1)
+
+def task_track():
+    """Tarefa de rastreamento (prioridade alta)"""
+    while True:
+        if queue_data.available():
+            best_angle = process_scan()
+            move_servo(best_angle)
+        time.sleep(0.05)
+
+# Cria threads (tarefas)
+_thread.start_new_thread(task_scan, ())
+_thread.start_new_thread(task_display, ())
+_thread.start_new_thread(task_track, ())
+```
+
+### 2.5.6 Conclusão sobre Arquitetura
+
+Para o escopo deste projeto educacional, a arquitetura **bare-metal com loop sequencial** é:
+- ✅ Adequada para os requisitos
+- ✅ Simples de entender e manter
+- ✅ Didática (fácil de explicar)
+- ✅ Eficiente em recursos (RAM, processamento)
+- ✅ Atende e supera requisitos de tempo real (5× melhor que especificado)
+
+A ausência de RTOS não compromete a qualidade do sistema e, na verdade, **simplifica** o desenvolvimento e a compreensão do algoritmo de rastreamento, que é o foco principal do projeto.
+
 ---
 
 \newpage
